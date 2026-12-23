@@ -46,8 +46,8 @@ function reader(section=''){
   context.fillReader({body:''},'/templates/demo/README',section,undefined)
   return {
     state,attrs,scroll:()=>onScroll(),
-    click(id,options={},inToc=true){
-      const link={dataset:{jump:id},closest:selector=>inToc&&selector==='.toc'?toc:null}
+    click(id,options={},inToc=true,diagram=false){
+      const link={dataset:{jump:id,...(diagram?{diagramJump:''}:{})},closest:selector=>inToc&&selector==='.toc'?toc:null}
       state.activeElement='link:'+id
       let prevented=false
       onClick({...options,target:{closest:()=>link},preventDefault:()=>prevented=true})
@@ -66,6 +66,23 @@ test('keyboard-generated TOC activation focuses either destination without addin
     assert.equal(r.attrs.get(id).get('tabindex'),'-1')
     assert.deepEqual(r.state.focuses.at(-1),[id,true])
   }
+})
+
+test('the diagram index focuses the keyboard destination and preserves native pointer modifiers',()=>{
+  const r=reader()
+  for(const id of ['first-section','第二节']){
+    assert.equal(r.click(id,{detail:0},false,true),true)
+    assert.equal(r.state.activeElement,id)
+    assert.equal(r.state.url,'#read/templates/demo/'+encodeURIComponent(id))
+    assert.equal(r.attrs.get(id).get('tabindex'),'-1')
+    assert.deepEqual(r.state.focuses.at(-1),[id,true])
+  }
+  assert.equal(r.click('first-section',{detail:1},false,true),true)
+  assert.equal(r.state.focuses.length,2)
+  for(const modifier of ['ctrlKey','metaKey','shiftKey','altKey']){
+    assert.equal(r.click('第二节',{detail:1,[modifier]:true},false,true),false)
+  }
+  assert.equal(r.state.url,'#read/templates/demo/first-section')
 })
 
 test('ordinary pointer and modified TOC clicks preserve their navigation behavior',()=>{

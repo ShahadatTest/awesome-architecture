@@ -343,12 +343,13 @@ function fillReader(data,path,section,signal){
   const el=e.target.closest('[data-reader],[data-jump]')
   if(!el)return
   const {reader,jump}=el.dataset
-  if(jump&&(e.ctrlKey||e.metaKey||e.shiftKey)&&el.closest('.toc'))return
+  const jumpLink=jump&&(el.closest('.toc')||el.dataset.diagramJump!==undefined)
+  if(jumpLink&&(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button>0))return
   e.preventDefault()
   if(jump){
    dialog.close()
    history.replaceState(null,'',readerLink(path)+'/'+encodeURIComponent(jump))
-   move(jump,e.detail===0&&Boolean(el.closest('.toc')))
+   move(jump,e.detail===0&&Boolean(jumpLink))
   }else if(reader==='diagrams'){
    dialog.classList.remove('sheet')
    dialog.setAttribute('aria-label','本页图解')
@@ -357,6 +358,7 @@ function fillReader(data,path,section,signal){
     const a=document.createElement('a')
     a.href=readerLink(path)+'/'+figure.id
     a.dataset.jump=figure.id
+    a.dataset.diagramJump=''
     const n=document.createElement('small')
     n.textContent=String(i+1).padStart(2,'0')
     a.append(n,figure.querySelector('figcaption strong').textContent)
