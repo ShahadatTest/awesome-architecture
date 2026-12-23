@@ -40,6 +40,7 @@ function createContext() {
     subjects: ['入门'],
     cases,
     scenes: [],
+    sceneForCase: () => -1,
     glyphs: [],
     templates,
     categories: { all: 'all', common: 'common', ai: 'ai' },
