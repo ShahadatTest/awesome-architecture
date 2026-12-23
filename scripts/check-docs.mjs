@@ -18,6 +18,21 @@ function walkMd(dir) {
   return results.sort()
 }
 
+function contentOutsideFences(content) {
+  let fence = null
+  return content.split(/\r?\n/).filter((line) => {
+    const marker = line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/)
+    if (fence) {
+      if (marker && marker[1][0] === fence[0] &&
+          marker[1].length >= fence.length && !marker[2].trim()) fence = null
+      return false
+    }
+    if (!marker || (marker[1][0] === '`' && marker[2].includes('`'))) return true
+    fence = marker[1]
+    return false
+  }).join('\n')
+}
+
 // 1. 中英双语文件 100% 对齐检查
 for (const section of ['tutorial', 'templates', 'cases']) {
   const zhFiles = walkMd(section).filter((f) => f !== 'templates/_TEMPLATE.md')
@@ -36,8 +51,8 @@ for (const section of ['tutorial', 'templates', 'cases']) {
   // 2. 交互组件 (<Quiz> / <DecisionCard>) 数量对齐检查
   for (const f of zhFiles) {
     if (!enSet.has(f)) continue
-    const zhContent = fs.readFileSync(path.join(ROOT, f), 'utf-8')
-    const enContent = fs.readFileSync(path.join(ROOT, 'en', f), 'utf-8')
+    const zhContent = contentOutsideFences(fs.readFileSync(path.join(ROOT, f), 'utf-8'))
+    const enContent = contentOutsideFences(fs.readFileSync(path.join(ROOT, 'en', f), 'utf-8'))
 
     const zhQuiz = (zhContent.match(/<Quiz\b/g) || []).length
     const enQuiz = (enContent.match(/<Quiz\b/g) || []).length
